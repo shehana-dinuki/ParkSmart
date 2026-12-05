@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
-using ParkSmart.API.Models;
+using ParkSmart.API.DTOs;
+using ParkSmart.API.Services;
 
 namespace ParkSmart.API.Controllers;
 
@@ -7,16 +8,34 @@ namespace ParkSmart.API.Controllers;
 [Route("api/[controller]")]
 public class ParkingLocationsController : ControllerBase
 {
-    private static readonly List<ParkingLocation> parkingLocations = new()
+    private readonly ParkingService _parkingService;
+
+    public ParkingLocationsController(ParkingService parkingService)
     {
-        new(1, "Fort Central Parking", "Colombo Fort", 6.9344, 79.8428, 120, 150m),
-        new(2, "Liberty Plaza Parking", "Kollupitiya", 6.9111, 79.8514, 80, 200m),
-        new(3, "Moratuwa Town Parking", "Moratuwa", 6.7951, 79.9009, 50, 100m)
-    };
+        _parkingService = parkingService;
+    }
 
     [HttpGet]
-    public ActionResult<List<ParkingLocation>> GetParkingLocations()
+    public async Task<ActionResult<List<ParkingLocationDto>>> GetParkingLocations(
+        CancellationToken cancellationToken)
     {
-        return Ok(parkingLocations);
+        return Ok(await _parkingService.GetAllAsync(cancellationToken));
     }
+
+[HttpGet("search")]
+public async Task<ActionResult<List<ParkingLocationDto>>> SearchParkingLocations(
+    [FromQuery] string searchTerm,
+    CancellationToken cancellationToken)
+{
+    if (string.IsNullOrWhiteSpace(searchTerm))
+    {
+        return BadRequest("Search term is required.");
+    }
+
+    var results = await _parkingService.SearchAsync(
+        searchTerm, cancellationToken);
+
+    return Ok(results);
+}
+
 }
